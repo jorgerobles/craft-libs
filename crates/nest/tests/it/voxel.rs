@@ -165,3 +165,16 @@ fn a_quarter_turn_fits_exactly_and_its_affine_places_it() {
         assert!((got - want).abs() < 1e-9, "{placed:?} is not {want:?}");
     }
 }
+
+#[test]
+fn parts_are_placed_in_the_callers_order_not_largest_first() {
+    // Only one of the two fits the 60 × 60 area beside the other's footprint: whichever enters
+    // first takes the corner. A small part first must therefore be placed, and the big one lose.
+    let big = [Rect::new(0.0, 0.0, 50.0, 50.0).to_path(0.1)];
+    let small = [Rect::new(0.0, 0.0, 20.0, 20.0).to_path(0.1)];
+    let parts = [Part { paths: &small, bounds: small[0].bounding_box() }, Part { paths: &big, bounds: big[0].bounding_box() }];
+    let out = pack(&parts, &[0.0], Rect::new(0.0, 0.0, 60.0, 60.0), 1.0, 0.0).expect("within the limits");
+    let first = out.placed.iter().find(|p| p.index == 0).expect("the small part entered first and is placed");
+    assert_eq!((first.x, first.y), (0.0, 0.0));
+    assert_eq!(out.unplaced, vec![1], "the big part no longer fits once the small one holds the corner");
+}

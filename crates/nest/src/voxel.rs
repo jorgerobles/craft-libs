@@ -58,13 +58,11 @@ struct Angle {
     rot: Affine,
     /// Top-left of the rotated bounds, where the mask's first cell is.
     origin: Point,
-    area: usize,
     inflated: Inflated,
 }
 
 struct Prepared {
     angles: Vec<Angle>,
-    area: usize,
 }
 
 /// Packs `parts` into `area` with `cell`-sized voxels and `spacing` between solids (both in the
@@ -74,7 +72,8 @@ struct Prepared {
 /// edge of `area`. A caller that needs parts to reach the edges passes `area.inflate(r, r)` and
 /// subtracts `r` from each placement's `x` and `y`, which are from the top-left of the area passed.
 ///
-/// Parts are placed largest first, whatever order they come in.
+/// Parts are placed in the order they come in, as VectorCraft's packer does: the caller decides
+/// which part has priority, for instance by passing them largest first.
 ///
 /// Returns `None` when there is no usable grid or the work would be too large, so callers can
 /// fall back to the bounding-box skyline: when `cell` is not a positive finite size, when `area`
@@ -105,17 +104,11 @@ pub fn pack(parts: &[Part<'_>], angles: &[f64], area: Rect, cell: f64, spacing: 
         })
         .collect::<Result<_, OverBudget>>()
         .ok()?;
-    let mut order: Vec<usize> = (0..parts.len()).collect();
-    order.sort_by(|&a, &b| {
-        let area = |i: usize| prepared.get(i).and_then(Option::as_ref).map_or(0, |p| p.area);
-        area(b).cmp(&area(a)).then(a.cmp(&b))
-    });
-
     let mut heights = vec![0_i32; cols];
     let mut placed = Vec::new();
     let mut unplaced = Vec::new();
     let mut steps = 0_usize;
-    for index in order {
+    for index in 0..parts.len() {
         let Some(part) = prepared.get(index).and_then(Option::as_ref) else {
             unplaced.push(index);
             continue;
@@ -265,15 +258,13 @@ fn prepare(part: &Part<'_>, angles: &[f64], cell: f64, radius: usize, budget: &m
             return Err(OverBudget);
         }
         *budget -= dilation;
-        let area = solid.area;
         let inflated = inflate(&solid, radius);
-        out.push(Angle { deg, rot, origin: rb.origin(), area, inflated });
+        out.push(Angle { deg, rot, origin: rb.origin(), inflated });
     }
     if out.is_empty() {
         return Ok(None);
     }
-    let area = out.iter().map(|a| a.area).max().unwrap_or(0);
-    Ok(Some(Prepared { angles: out, area }))
+    Ok(Some(Prepared { angles: out }))
 }
 
 fn draw(pixmap: &mut Pixmap, paint: &Paint, path: &BezPath, rb: Rect, cell: f64, transform: Transform) {

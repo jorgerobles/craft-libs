@@ -761,3 +761,7 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+
+craft-nest's voxel skyline rasterises each part with tiny-skia 0.12 (BSD-3-Clause), used unmodified
+as a crates.io dependency. Copyright (c) 2011 Google Inc.; Copyright (c) 2020 Yevhenii Reizner and
+the tiny-skia contributors. https://github.com/linebender/tiny-skia
